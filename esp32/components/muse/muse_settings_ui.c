@@ -57,6 +57,7 @@
 #include "muse_lang.h"
 #include "muse_keypad.h"
 #include "muse_link.h"
+#include "muse_meeting.h"
 #include "muse_passcode.h"
 #include "muse_passcode_ui.h"
 #include "muse_settings.h"
@@ -349,6 +350,9 @@ static bool s_vol_live, s_gain_live;   /* a drag set it live and hasn't ended (s
 static lv_obj_t *s_text_val, *s_text_sl;
 #if CONFIG_MUSE_WAKEWORD_ENABLE
 static lv_obj_t *s_wake_sw;
+#endif
+#if CONFIG_MUSE_MEETING_NOTES
+static lv_obj_t *s_meeting_sw;
 #endif
 
 /* Sleep page. */
@@ -2153,6 +2157,17 @@ static void on_photo_sw(lv_event_t *e)
 }
 #endif
 
+#if CONFIG_MUSE_MEETING_NOTES
+static void on_meeting_sw(lv_event_t *e)
+{
+    if (lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED)) {
+        muse_meeting_start();
+    } else {
+        muse_meeting_stop();
+    }
+}
+#endif
+
 /* A drag the slider lost before its release (a card came up, or the list took the touch: PRESS_LOST) saves nothing:
  * the slider goes back to the saved value, and so does what the drag changed live. */
 static bool drag_lost(lv_event_t *e, lv_obj_t *s, int saved)
@@ -2302,6 +2317,11 @@ static void build_sound_page(lv_obj_t *tile)
     switch_row(list, "Photo with voice notes", muse_settings_photo_notes(), on_photo_sw);
     note(list, "Holding the talk button also takes a photo, which goes to Muse with your voice note.");
 #endif
+#if CONFIG_MUSE_MEETING_NOTES
+    s_meeting_sw = switch_row(list, "Meeting recording", muse_meeting_recording(), on_meeting_sw);
+    note(list, "Records the meeting to the device and uploads it to your receiver when you stop. "
+               "Tell the room first: the screen shows REC while it runs.");
+#endif
     if (s_vol_val) set_val(s_vol_val, "%d%%", muse_settings_volume());
     set_val(s_gain_val, "%d dB", muse_settings_mic_gain() / 3 * 3);
 }
@@ -2319,6 +2339,12 @@ static void tick_sound(void)
     bool wake_on = muse_wakeword_enabled();   /* also toggled by the menu, serial, wakeword.disable */
     if (s_wake_sw && wake_on != lv_obj_has_state(s_wake_sw, LV_STATE_CHECKED)) {
         lv_obj_set_state(s_wake_sw, LV_STATE_CHECKED, wake_on);
+    }
+#endif
+#if CONFIG_MUSE_MEETING_NOTES
+    if (s_meeting_sw &&
+        muse_meeting_recording() != lv_obj_has_state(s_meeting_sw, LV_STATE_CHECKED)) {
+        lv_obj_set_state(s_meeting_sw, LV_STATE_CHECKED, muse_meeting_recording());
     }
 #endif
     if (s_spk_mute) {   /* muted for as long as it lasts */
