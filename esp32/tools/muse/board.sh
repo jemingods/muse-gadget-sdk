@@ -210,6 +210,11 @@ fi
 if [ -n "${MUSE_CJK:-}" ]; then
     B=$B-cjk; defaults="$defaults;devices/sdkconfig.muse-cjk"
 fi
+if [ -n "${MUSE_MEETING:-}" ]; then
+    # Meeting recording (docs/meeting-notes.md): a 32 MB board only, and the
+    # first flash with it over USB (the partition table changes).
+    B=$B-meeting; defaults="$defaults;devices/sdkconfig.muse-meeting-notes"
+fi
 if [ -n "${MUSE_MIRROR:-}" ]; then
     B=$B-mirror; defaults="$defaults;devices/sdkconfig.muse-mirror"
 fi
