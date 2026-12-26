@@ -68,6 +68,12 @@ if(CONFIG_MUSE_ENABLED)
         # Wake word tap and task; without it, muse_wakeword_glue.h's inline stubs.
         list(APPEND srcs "muse_wakeword_glue.c")
     endif()
+    if(CONFIG_MUSE_MEETING_NOTES)
+        # Meeting recording (docs/meeting-notes.md): mic -> Opus segments on
+        # the notes partition -> upload on stop. The format core is pure C
+        # and host-tested (tests/test_meeting.py).
+        list(APPEND srcs "muse_meeting.c" "muse_meeting_core.c")
+    endif()
     if(CONFIG_MUSE_AVATAR_SYNC)
         list(APPEND srcs "muse_avatar_render.c")
         if(CONFIG_MUSE_AVATAR_WHITE_MATTE)
@@ -439,6 +445,15 @@ idf_component_register(
     REQUIRES esp_driver_gpio esp_driver_i2c
     PRIV_REQUIRES ${muse_priv_requires}
 )
+
+if(CONFIG_MUSE_MEETING_NOTES)
+    # mg_opus.h lives in the BLE gadget component's root (its PRIV_INCLUDE_DIRS);
+    # meeting recording borrows the encoder without BLE audio. LittleFS is a
+    # managed component, linked the way main/CMakeLists.txt links it.
+    target_include_directories(${COMPONENT_LIB} PRIVATE "../muse_gadget_ble")
+    idf_component_get_property(meeting_littlefs joltwallet__littlefs COMPONENT_LIB)
+    target_link_libraries(${COMPONENT_LIB} PRIVATE ${meeting_littlefs})
+endif()
 
 if(CONFIG_MUSE_BOARD_WXM_WG1200)
     target_link_options(${COMPONENT_LIB} INTERFACE

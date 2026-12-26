@@ -2865,7 +2865,7 @@ static bool console_command(char *line, bool whole)
         return true;
     }
 #endif
-#if CONFIG_MUSE_GADGET_BLE_OPUS
+#if CONFIG_MUSE_GADGET_BLE_AUDIO && CONFIG_MUSE_GADGET_BLE_OPUS
     /* opus.bench, opus.bench=dump: Opus's encoder and decoder timed on a
      * generated signal (mg_opus_bench.h), on their own task; the result is
      * one @opus.bench line. Cable console only (ble_console in main/mg_glue.c
