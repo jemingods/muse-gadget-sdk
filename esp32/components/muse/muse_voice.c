@@ -38,6 +38,7 @@
 #include "muse_board.h"
 #include "muse_chat.h"
 #include "muse_input.h"
+#include "muse_meeting.h"
 #include "muse_passcode.h"
 #include "muse_mem.h"
 #if CONFIG_MUSE_PHOTO_NOTES
@@ -158,6 +159,18 @@ static int s_clip_settle;
 static esp_err_t voice_read(int16_t *pcm, size_t frames)
 {
     voice_fed();
+    if (muse_meeting_recording()) {
+        /* Mic arbitration: the meeting recorder owns the codec while it
+         * records. Two readers split the samples and starve each other
+         * (the recorder, at lower priority, got almost none), so the
+         * voice loop hears silence at the usual cadence instead: wake
+         * word and voice notes pause, events still process, and real
+         * reads resume when recording stops. */
+        memset(pcm, 0, frames * sizeof(int16_t));
+        (vTaskDelay)(pdMS_TO_TICKS(frames * 1000 / MUSE_AUDIO_RATE));
+        voice_fed();
+        return ESP_OK;
+    }
     int64_t t0 = esp_timer_get_time();
     esp_err_t err = (muse_audio_read)(pcm, frames);
     if (err == ESP_OK && s_clip_settle > 0) {

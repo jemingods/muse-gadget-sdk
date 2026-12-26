@@ -110,9 +110,11 @@ Any of:
 While recording, the screen shows `REC HH:MM:SS` with a level bar and the
 mic ring stays lit; the screen does not sleep. Put the gadget in the
 middle of the table: the dual mics mix down with no beamforming, so
-voices past about two metres get muddy. Don't start a voice note or a
-call while recording — they share the mic, and Phase 1 does not arbitrate
-(the talk button is swallowed with a hint instead).
+voices past about two metres get muddy. While recording, the recorder
+owns the mic: the voice loop hears silence, so the wake word and voice
+notes pause until recording stops, and talk-button presses are swallowed
+with a hint. (Two codec readers split the samples and starve each other;
+the first hardware test recorded almost nothing that way.)
 
 Stopping uploads immediately if an endpoint is set; the caption reports
 the result. With no endpoint, or if the upload fails, segments stay on
