@@ -1000,6 +1000,39 @@ menu "Muse"
             provided. Not available on the SenseCAP Watcher, whose wheel
             click sleeps, or on e-paper (FreeInk) boards.
 
+    config MUSE_MEETING_NOTES
+        bool "Meeting recording to the notes partition (experimental)"
+        depends on MUSE_ENABLED && SPIRAM && FREERTOS_TASK_CREATE_ALLOW_EXT_MEM
+        select MUSE_GADGET_BLE_OPUS
+        default n
+        help
+            Record a meeting as Opus segments on a dedicated notes
+            partition, then upload them to a receiver you run
+            (docs/meeting-notes.md, tools/meeting-notes). Needs a board
+            whose partition table has a notes partition (32 MB boards;
+            devices/sdkconfig.muse-meeting-notes selects that table, and
+            the first flash with it must be over USB). Off by default;
+            no other build changes. Recording is always started by the
+            user (Settings > Sound, an aux-button hold, or the console),
+            with a visible REC caption while it runs.
+
+    config MUSE_MEETING_SEGMENT_S
+        int "Meeting segment length, seconds"
+        depends on MUSE_MEETING_NOTES
+        range 10 600
+        default 60
+        help
+            One segment file per this many seconds of meeting audio
+            (about 120 KB a minute at 16 kb/s). A power cut loses at
+            most the open segment.
+
+    # Always present in sdkconfig.json, like MUSE_AVATAR_DEPS: the
+    # component manager resolves the littlefs dependency from it.
+    config MUSE_LITTLEFS_DEPS
+        string
+        default "y" if MUSE_AVATAR_SYNC || MUSE_PIXEL_AVATAR || MUSE_MEETING_NOTES
+        default "n"
+
 if MUSE_REALTIME_VOICE
 
     config MUSE_TAP_TO_INTERRUPT

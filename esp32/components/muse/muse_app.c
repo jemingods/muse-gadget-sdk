@@ -37,6 +37,7 @@
 #include "muse_ble.h"
 #include "muse_chat.h"
 #include "muse_input.h"
+#include "muse_meeting.h"
 #include "muse_passcode.h"
 #include "muse_settings.h"
 #include "muse_state.h"
@@ -191,6 +192,7 @@ void muse_app_run(const muse_board_t *board)
         muse_state_set_caption("%s", "");   /* the button icons say how to talk */
     }
 
+    muse_meeting_init();   /* notes partition, when built in (muse_meeting.h) */
     muse_f2_boot();   /* the F2 flash check, when armed (muse_f2.h) */
     muse_chat_start();
     /* Home Link owns the radios; these just hand it the saved settings. */

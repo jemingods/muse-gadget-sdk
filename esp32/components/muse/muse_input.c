@@ -78,6 +78,7 @@
 #include "muse_home.h"
 #endif
 #include "muse_menu.h"
+#include "muse_meeting.h"
 #if CONFIG_MUSE_MIRROR
 #include "muse_mirror.h"
 #endif
@@ -524,6 +525,14 @@ static bool s_post_touch;   /* the talk press being posted came from the screen 
 
 static void post(muse_ptt_t type, bool wake)
 {
+#if CONFIG_MUSE_MEETING_NOTES
+    if (muse_meeting_recording() && type != MUSE_PTT_END_CALL) {
+        /* The mic is the meeting's: a talk press starts no note or call
+         * until recording stops (docs/meeting-notes.md). */
+        ESP_LOGI(TAG, "talk press ignored: meeting recording");
+        return;
+    }
+#endif
     muse_input_event_t ev = { .type = type, .wake = wake, .epoch = muse_input_call_epoch(),
                               .at_us = s_post_at_us ? s_post_at_us : esp_timer_get_time() };
 #if CONFIG_MUSE_REALTIME_VOICE_CALL_HOOKS
@@ -740,7 +749,8 @@ static void restart(void)
  * muse_input_start), Settings > Display > Sleep now and the menu's included, as check_sleep() does for auto-sleep. */
 static bool mic_live(void)
 {
-    return NOTE_TOGGLED() || muse_voice_in_call() || muse_mic_ring_on();
+    return NOTE_TOGGLED() || muse_voice_in_call() || muse_mic_ring_on() ||
+           muse_meeting_recording();
 }
 
 static void set_asleep(bool asleep, const char *why)
@@ -892,6 +902,13 @@ static void aux_button(bool pressed, bool edge)
     }
     if (edge && !pressed && !swallow) {
         if (hinted) {
+#if CONFIG_MUSE_MEETING_NOTES
+            /* Held to the power-off hint and let go: toggle meeting
+             * recording instead of just cancelling the power-off
+             * (docs/meeting-notes.md). Holding on still powers off. */
+            muse_meeting_toggle();
+            return;
+#endif
             /* Let go early: cancel, and put back what was there, a hint as a hint. */
             if (saved_hint) {
                 muse_state_set_hint(saved_caption);
@@ -2865,7 +2882,15 @@ static bool console_command(char *line, bool whole)
         return true;
     }
 #endif
-#if CONFIG_MUSE_GADGET_BLE_OPUS
+#if CONFIG_MUSE_MEETING_NOTES
+    /* notes.start/stop/status/upload/endpoint=/token=: meeting recording
+     * (muse_meeting.h). Wired console only, like opus.bench: the token
+     * word sets a credential, so a wireless line never reaches it. */
+    if (!s_line_wireless && muse_meeting_console(line)) {
+        return true;
+    }
+#endif
+#if CONFIG_MUSE_GADGET_BLE_AUDIO && CONFIG_MUSE_GADGET_BLE_OPUS
     /* opus.bench, opus.bench=dump: Opus's encoder and decoder timed on a
      * generated signal (mg_opus_bench.h), on their own task; the result is
      * one @opus.bench line. Cable console only (ble_console in main/mg_glue.c
